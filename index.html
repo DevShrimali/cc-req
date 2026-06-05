@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto Complete Task - Redesign</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for exact system icons matching image_da348f.png -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Plus Jakarta Sans for high-end digital interface look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        theme: {
+                            charcoal: '#002024', // Exact dark slate/teal button color from image_da348f.png
+                            mint: '#46d88f',    // Signature mint green tab highlight
+                            mintHover: '#3bbd7a',
+                            dropBg: '#eef2f5',  // Dropzone background color
+                            borderGray: '#cbd5e1',
+                            disabledText: '#a3b3bc',
+                            disabledBg: '#f3f6f8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* High visual fidelity transitions */
+        .tab-transition {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Sliding tab underline animation */
+        .active-indicator {
+            transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Minimal elegant scrollbar config */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 99px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Active dropzone drag hover effect */
+        .drag-hover-active {
+            border-color: #46d88f !important;
+            background-color: #f0fdf4 !important;
+        }
+    </style>
+</head>
+
+<body
+    class="bg-slate-800/40 min-h-screen flex flex-col justify-between text-slate-800 antialiased font-sans relative overflow-hidden">
+
+    <!-- Ambient Blurred App Mockup behind the main overlay modal to match context -->
+    <div class="absolute inset-0 z-0 pointer-events-none select-none filter blur-[2px] opacity-90 flex bg-[#f3f6f8]">
+
+        <!-- SIDEBAR -->
+        <aside class="w-60 bg-[#051d22] text-slate-400 p-5 flex flex-col justify-between flex-shrink-0">
+            <div class="space-y-6">
+                <!-- Brand logo -->
+                <div class="flex items-center gap-3">
+                    <div class="h-6 w-6 rounded-lg bg-theme-mint flex items-center justify-center text-slate-950">
+                        <i class="fa-solid fa-shapes text-xs"></i>
+                    </div>
+                    <span class="text-white font-bold text-base tracking-wide">CenterSeat</span>
+                </div>
+
+                <!-- Navigation menu -->
+                <nav class="space-y-1">
+                    <div class="flex items-center gap-3 px-3 py-2 text-xs font-semibold text-slate-400 rounded-lg">
+                        <i class="fa-solid fa-house w-4 text-center"></i> Dashboard
+                    </div>
+                    <div class="flex items-center gap-3 px-3 py-2 text-xs font-semibold text-slate-400 rounded-lg">
+                        <i class="fa-solid fa-list-check w-4 text-center"></i> My Tasks
+                    </div>
+                    <div class="flex items-center gap-3 px-3 py-2 text-xs font-semibold text-slate-400 rounded-lg">
+                        <i class="fa-solid fa-chart-simple w-4 text-center"></i> Reports
+                    </div>
+                    <div class="flex items-center gap-3 px-3 py-2 text-xs font-semibold text-slate-400 rounded-lg">
+                        <i class="fa-solid fa-file-invoice w-4 text-center"></i> Requirements
+                    </div>
+                    <div class="space-y-1">
+                        <div
+                            class="flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-200 rounded-lg bg-slate-800/20">
+                            <span class="flex items-center gap-3">
+                                <i class="fa-solid fa-folder-open w-4 text-center"></i> Resources
+                            </span>
+                            <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                        </div>
+                        <div class="pl-8 space-y-0.5">
+                            <div class="px-3 py-1.5 text-[11px] font-medium text-slate-400 rounded-md">Corporate</div>
+                            <div class="px-3 py-1.5 text-[11px] font-bold text-white bg-slate-800/40 rounded-md">
+                                Personnel</div>
+                            <div class="px-3 py-1.5 text-[11px] font-medium text-slate-400 rounded-md">Facilities</div>
+                            <div class="px-3 py-1.5 text-[11px] font-medium text-slate-400 rounded-md">Vendors</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 px-3 py-2 text-xs font-semibold text-slate-400 rounded-lg">
+                        <i class="fa-solid fa-eye w-4 text-center"></i> Views
+                    </div>
+                </nav>
+            </div>
+
+            <!-- Profile Info footer in sidebar -->
+            <div class="flex items-center gap-3 border-t border-slate-800/60 pt-4">
+                <div
+                    class="h-8 w-8 rounded-full bg-white/10 text-white flex items-center justify-center font-bold text-xs">
+                    D</div>
+                <div class="min-w-0">
+                    <div class="text-xs font-bold text-white truncate">Dev Shrimali</div>
+                    <div class="text-[9px] text-slate-500 truncate">devloper.ds+stage...</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN WINDOW -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- Header bar -->
+            <header
+                class="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                    <span>Personnel</span>
+                    <span class="text-slate-300">/</span>
+                    <span class="text-slate-800">Aron Thomas</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="h-4 w-4 rounded-full bg-slate-200"></div>
+                </div>
+            </header>
+
+            <!-- Content grid -->
+            <main class="flex-1 p-6 grid grid-cols-12 gap-6 overflow-hidden">
+                <!-- Profile card (Col 1) -->
+                <section class="col-span-4 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col space-y-4">
+                    <div class="flex items-center gap-4">
+                        <div
+                            class="h-14 w-14 rounded-full bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center font-bold text-xl">
+                            A</div>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800">Aron Thomas</h2>
+                            <p class="text-xs text-slate-400">Employee</p>
+                        </div>
+                    </div>
+
+                    <!-- Compliance Section -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs font-semibold text-slate-600">
+                            <span>Compliance</span>
+                            <span class="text-red-500 font-bold">22%</span>
+                        </div>
+                        <div class="h-2 w-full bg-red-500 rounded-full overflow-hidden flex">
+                            <div class="bg-theme-mint h-full" style="width: 22%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Detail fields list -->
+                    <div class="space-y-3 pt-2 text-xs border-t border-slate-100">
+                        <div class="grid grid-cols-3 py-1">
+                            <span class="text-slate-400 font-medium">Type:</span>
+                            <span class="col-span-2 text-slate-700 font-semibold flex items-center"><span
+                                    class="px-2 py-0.5 bg-slate-100 rounded-md text-[10px] text-slate-500 font-bold">Employee</span></span>
+                        </div>
+                        <div class="grid grid-cols-3 py-1">
+                            <span class="text-slate-400 font-medium">Title:</span>
+                            <span class="col-span-2 text-slate-700 font-semibold">Mr.</span>
+                        </div>
+                        <div class="grid grid-cols-3 py-1">
+                            <span class="text-slate-400 font-medium">Department:</span>
+                            <span class="col-span-2 text-slate-700 font-semibold">Guard</span>
+                        </div>
+                        <div class="grid grid-cols-3 py-1">
+                            <span class="text-slate-400 font-medium">Supervised By:</span>
+                            <span class="col-span-2 text-slate-700 font-semibold text-slate-800">Ankit Pathak</span>
+                        </div>
+                        <div class="grid grid-cols-3 py-1">
+                            <span class="text-slate-400 font-medium">Email:</span>
+                            <span class="col-span-2 text-slate-700 font-semibold truncate">aronthomas@gmail.com</span>
+                        </div>
+                        <div class="grid grid-cols-3 py-1">
+                            <span class="text-slate-400 font-medium">Phone:</span>
+                            <span class="col-span-2 text-slate-700 font-semibold">+18005550132</span>
+                        </div>
+                        <div class="grid grid-cols-3 py-1">
+                            <span class="text-slate-400 font-medium">Address:</span>
+                            <span class="col-span-2 text-slate-400 italic font-medium">Empty</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Requirements list (Col 2) -->
+                <section class="col-span-8 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col space-y-4">
+                    <!-- Tab options header -->
+                    <div class="flex border-b border-slate-100 pb-2">
+                        <span
+                            class="px-4 pb-2 border-b-2 border-theme-mint font-bold text-xs text-slate-800">Requirements</span>
+                        <span class="px-4 pb-2 font-semibold text-xs text-slate-400">Files</span>
+                    </div>
+
+                    <!-- Search input row -->
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="relative w-64">
+                            <i
+                                class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" placeholder="Search requirements..." disabled
+                                class="w-full pl-9 pr-4 py-1.5 text-xs border border-slate-200 rounded-xl bg-slate-50/50">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button disabled
+                                class="px-4 py-1.5 border border-slate-200 text-slate-700 text-[11px] font-bold rounded-lg flex items-center gap-1.5">
+                                <i class="fa-solid fa-envelope text-slate-400"></i> Send Reminder
+                            </button>
+                            <div
+                                class="h-8 w-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-400 text-xs">
+                                <i class="fa-solid fa-ellipsis"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Requirements table -->
+                    <div class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                        <!-- Requirement row -->
+                        <div
+                            class="flex items-center justify-between p-3 border border-slate-150 rounded-xl bg-slate-50/10 text-xs">
+                            <span class="font-bold text-slate-700">Upload Firearm</span>
+                            <div class="flex items-center gap-4">
+                                <span
+                                    class="px-2 py-0.5 bg-amber-50 text-amber-600 border border-amber-100/50 rounded font-semibold text-[10px]">Review
+                                    Required</span>
+                                <span class="text-slate-400 font-medium text-[10px]">01/31/2027</span>
+                            </div>
+                        </div>
+                        <div
+                            class="flex items-center justify-between p-3 border border-slate-150 rounded-xl bg-slate-50/10 text-xs">
+                            <span class="font-bold text-slate-700">Level 2 (Non Commissioned Security Officer)</span>
+                            <div class="flex items-center gap-4">
+                                <span
+                                    class="px-2 py-0.5 bg-amber-50 text-amber-600 border border-amber-100/50 rounded font-semibold text-[10px]">Review
+                                    Required</span>
+                                <span class="text-slate-400 font-medium text-[10px]">01/31/2027</span>
+                            </div>
+                        </div>
+                        <div
+                            class="flex items-center justify-between p-3 border border-slate-150 rounded-xl bg-slate-50/10 text-xs">
+                            <span class="font-bold text-slate-700">This is new licence</span>
+                            <div class="flex items-center gap-4">
+                                <span
+                                    class="px-2 py-0.5 bg-emerald-50 text-emerald-600 border border-emerald-100/50 rounded font-semibold text-[10px]">Compliant</span>
+                                <span class="text-slate-400 font-medium text-[10px]">01/31/2027</span>
+                            </div>
+                        </div>
+                        <div
+                            class="flex items-center justify-between p-3 border border-slate-150 rounded-xl bg-slate-50/10 text-xs">
+                            <span class="font-bold text-slate-700">TX Level 2 License</span>
+                            <div class="flex items-center gap-4">
+                                <span
+                                    class="px-2 py-0.5 bg-amber-50 text-amber-600 border border-amber-100/50 rounded font-semibold text-[10px]">Review
+                                    Required</span>
+                                <span class="text-slate-400 font-medium text-[10px]">01/31/2027</span>
+                            </div>
+                        </div>
+                        <div
+                            class="flex items-center justify-between p-3 border border-slate-150 rounded-xl bg-slate-50/10 text-xs">
+                            <span class="font-bold text-slate-700">E Sign 2</span>
+                            <div class="flex items-center gap-4">
+                                <span
+                                    class="px-2 py-0.5 bg-amber-50 text-amber-600 border border-amber-100/50 rounded font-semibold text-[10px]">To
+                                    Do</span>
+                                <span class="text-slate-400 font-medium text-[10px]">01/31/2027</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Ambient Backdrop Screen Cover overlay -->
+    <div class="absolute inset-0 bg-slate-900/60 z-10" onclick="restoreModal()"></div>
+
+    <!-- MAIN AUTO-COMPLETE MODAL (Matches image_da348f.png) -->
+    <div id="modal-container"
+        class="absolute inset-0 flex items-center justify-center p-4 z-20 transition-all duration-300">
+        <div
+            class="bg-white w-full max-w-[850px] rounded-[8px] shadow-2xl overflow-hidden flex flex-col relative max-h-[92vh]">
+
+            <!-- Close Window Button Trigger (Top Right) -->
+            <button onclick="minimizeModal()"
+                class="absolute top-6 right-6 text-slate-400 hover:text-slate-600 transition-colors z-30">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <!-- Modal Title Block -->
+            <div class="px-8 pt-7 pb-4">
+                <h2 id="modal-main-title" class="text-[18px] font-bold text-slate-900 tracking-tight">Auto Complete Task</h2>
+                <p id="modal-main-subtitle" class="text-[13px] text-slate-400 mt-1 hidden font-medium leading-normal"></p>
+            </div>
+
+            <!-- TAB NAVIGATION (Upload vs Pick Existing) -->
+            <div id="tab-nav-container" class="relative border-b border-slate-200">
+                <div class="flex px-8">
+                    <button id="tab-upload" onclick="switchTab('upload')"
+                        class="w-1/2 py-4 text-center font-medium text-sm text-slate-800 hover:text-slate-900 focus:outline-none transition-colors relative z-10">
+                        Upload new files
+                    </button>
+                    <button id="tab-existing" onclick="switchTab('existing')"
+                        class="w-1/2 py-4 text-center font-medium text-sm text-slate-400 hover:text-slate-700 focus:outline-none transition-colors relative z-10">
+                        Pick existing files
+                    </button>
+                </div>
+
+                <!-- Sliding Mint-Green Active Tab Underline Indicator -->
+                <div id="active-bar"
+                    class="absolute bottom-0 left-[32px] h-[2.5px] bg-theme-mint rounded-full active-indicator"
+                    style="width: calc(50% - 64px);"></div>
+            </div>
+
+            <!-- TABS CONTENTS CONTAINER -->
+            <div class="p-8 h-[480px] flex flex-col overflow-y-hidden">
+
+                <!-- PANEL C: LOADING SKELETON (AI Processing) -->
+                <div id="panel-loading" class="hidden space-y-6">
+                    <div class="flex items-start gap-4">
+                        <!-- Lottie Embed iframe -->
+                        <div
+                            class="h-14 w-14 rounded-full bg-indigo-50/50  p-2 flex items-center justify-center flex-shrink-0 overflow-hidden shadow-sm">
+                            <iframe
+                                src="https://lottie.host/embed/4e0b29c6-4e40-4526-9354-337c38dbee1d/GvzQCzgwx9.lottie"
+                                class="h-full w-full border-0 pointer-events-none"></iframe>
+                        </div>
+                        <div class="flex-1 pt-1">
+                            <h3 class="text-sm font-bold text-slate-800 leading-tight">Looking at Jeff Robbins's pending
+                                tasks...</h3>
+                            <p class="text-[11px] text-slate-400 mt-1 leading-normal">This usually takes about a minute.
+                                We're reading each file and matching it to open requirements.</p>
+                        </div>
+                    </div>
+
+                    <!-- Skeleton card placeholder -->
+                    <div class="border border-slate-200 bg-white rounded-2xl p-5 flex gap-4 items-center shadow-sm">
+                        <!-- Left square placeholder -->
+                        <div class="h-10 w-10 rounded-xl bg-slate-100 animate-pulse flex-shrink-0"></div>
+                        <!-- Right lines placeholder -->
+                        <div class="flex-1 space-y-2.5">
+                            <div class="h-3.5 bg-slate-100 rounded-full w-[85%] animate-pulse"></div>
+                            <div class="h-3 bg-slate-100 rounded-full w-[60%] animate-pulse"></div>
+                            <div class="h-2.5 bg-slate-100 rounded-full w-[45%] animate-pulse"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL A: UPLOAD NEW FILES (Accurately re-creates layout in image_da348f.png) -->
+                <div id="panel-upload" class="tab-transition flex flex-col flex-1 overflow-hidden space-y-3">
+
+                    <!-- Drop Zone Area container with action buttons -->
+                    <div id="drop-zone"
+                        class="border border-dashed border-slate-300 bg-theme-dropBg rounded-[8px] p-10 flex flex-col items-center justify-center text-center cursor-pointer hover:border-slate-400 transition-all duration-200 group relative flex-shrink-0"
+                        onclick="triggerInput('file')">
+
+                        <!-- Native HTML hidden form inputs for directories and files -->
+                        <input type="file" id="file-input-multi" class="hidden" multiple
+                            onchange="handleFileDrop(event)">
+                        <input type="file" id="file-input-folder" class="hidden" webkitdirectory directory multiple
+                            onchange="handleFileDrop(event)">
+
+                        <!-- Custom Centered Upload Arrow Icon Badge -->
+                        <div
+                            class="h-11 w-11 rounded-full bg-slate-300/60 group-hover:scale-105 transition-transform flex items-center justify-center text-slate-700 mb-4">
+                            <i class="fa-solid fa-arrow-up-from-bracket text-base"></i>
+                        </div>
+
+                        <p class="text-[15px] font-medium text-slate-600 mb-1">
+                            Drag and drop files here, or pick individual files or an entire folder
+                        </p>
+                        <p class="text-xs text-slate-400 mb-6 font-normal">
+                            PDF, image, doc, spreadsheet, text (max 50 MB)
+                        </p>
+
+                        <!-- Action buttons located centrally inside the dropzone -->
+                        <div class="flex items-center gap-3" onclick="event.stopPropagation()">
+                            <!-- Upload Files Button (Dark Navy Solid Pill) -->
+                             <button onclick="triggerInput('file')"
+                                class="px-[22px] py-[11px] bg-theme-charcoal hover:bg-[#002f34] active:scale-95 text-white rounded-full font-semibold text-[13px] tracking-wide transition-all shadow-sm flex items-center gap-2">
+                                Upload Files
+                            </button>
+
+                            <!-- Upload Folder Button (White Outlined Pill) -->
+                            <button onclick="triggerInput('folder')"
+                                class="px-[22px] py-[11px] bg-white border border-slate-300 hover:bg-slate-50 hover:border-slate-400 active:scale-95 text-slate-700 rounded-full font-semibold text-[13px] tracking-wide transition-all shadow-sm flex items-center gap-2">
+                                <i class="fa-regular fa-folder text-slate-500"></i> Upload Folder
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Upload Queue list display framework -->
+                    <div id="queue-display" class="hidden flex flex-col flex-1 min-h-0 overflow-hidden space-y-2 mt-3">
+                        <div
+                            class="flex justify-between items-center text-xs text-slate-400 font-bold uppercase tracking-wider px-1 flex-shrink-0">
+                            <span>File queue (<span id="queue-qty">0</span>)</span>
+                            <button onclick="clearAllFiles()"
+                                class="text-[13px] text-slate-800 hover:text-black transition-colors normal-case font-medium flex items-center gap-1">
+                                <i class="fa-solid fa-xmark text-[11px]"></i> Clear queue
+                            </button>
+                        </div>
+                        <div id="queue-items-container" class="space-y-2 flex-1 overflow-y-auto pr-1 py-1">
+                            <!-- Programmatically populated lists with match indicators -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL B: PICK EXISTING FILES -->
+                <div id="panel-existing" class="tab-transition hidden flex flex-col flex-1 overflow-hidden space-y-4">
+
+                    <!-- Select All control row -->
+                    <div
+                        class="flex items-center justify-between px-1.5 py-0.5 text-[11px] text-slate-400 font-medium border-t border-slate-100/50 pt-2.5 flex-shrink-0">
+                        <label class="flex items-center gap-2 cursor-pointer select-none">
+                            <input type="checkbox" id="select-all-existing" onchange="toggleSelectAllExisting(this)"
+                                class="w-4 h-4 text-theme-mint bg-slate-50 border-slate-300 rounded focus:ring-theme-mint focus:ring-2 cursor-pointer">
+                            <span class="text-xs font-semibold text-slate-500">Select all files</span>
+                        </label>
+                    </div>
+
+                    <!-- Existing Database File List Grid -->
+                    <div id="existing-list-container" class="space-y-2 flex-1 overflow-y-auto pr-1 py-1">
+                        <!-- Programmatically populated database listings -->
+                    </div>
+                </div>
+
+                <!-- PANEL D: UNIFIED MATCH RESULTS -->
+                <div id="panel-results" class="hidden flex flex-col flex-1 overflow-hidden space-y-4">
+                    <div class="border border-slate-200 bg-white rounded-2xl overflow-hidden shadow-sm flex flex-col flex-1">
+                        <!-- Table Header -->
+                        <div class="grid grid-cols-12 bg-slate-50 border-b border-slate-200 px-6 py-3.5 font-bold text-slate-500 uppercase tracking-wider text-[10px] flex-shrink-0">
+                            <div class="col-span-5">
+                                <span class="pl-7">Task</span>
+                            </div>
+                            <div class="col-span-7">Matched file</div>
+                        </div>
+                        
+                        <!-- Table Body -->
+                        <div id="results-table-body" class="divide-y divide-slate-100 flex-1 overflow-y-auto">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL E: NO MATCHES ERROR (Matches user request screenshot) -->
+                <div id="panel-no-matches" class="hidden flex flex-col items-center justify-center text-center h-full space-y-6 pt-6">
+                    <p class="text-[14px] font-medium text-slate-400 max-w-[480px] leading-relaxed">
+                        No pending tasks look like a match for these files. Try different files.
+                    </p>
+                    <div class="flex items-center justify-center gap-3">
+                        <button onclick="goBackToUploader()"
+                            class="px-[26px] py-[13.5px] bg-white border border-slate-300 hover:bg-slate-50 active:scale-95 text-slate-700 text-[14px] font-bold rounded-full transition-all shadow-sm">
+                            Try different files
+                        </button>
+                        <button onclick="minimizeModal()"
+                            class="px-[26px] py-[13.5px] bg-[#002024] hover:bg-[#002f34] active:scale-95 text-white text-[14px] font-bold rounded-full transition-all shadow-md">
+                            Close
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- MODAL FOOTER (Matches image_da348f.png perfectly) -->
+            <div id="modal-footer-bar" class="px-8 py-5 border-t border-slate-150 bg-slate-50/50 flex items-center justify-between gap-4">
+
+                <!-- Files counter text status -->
+                <div class="text-xs text-slate-400 font-medium select-none" id="status-files-count">
+                    0 files selected
+                </div>
+
+                <!-- Interactive action triggers -->
+                <div class="flex items-center gap-3">
+                    <button id="cancel-btn" onclick="minimizeModal()"
+                        class="px-[22px] py-[11px] bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-[13px] font-bold rounded-full transition-all">
+                        Cancel
+                    </button>
+
+                    <!-- Action Button: Lights up with premium colors once file count > 0 -->
+                    <button id="find-tasks-btn" onclick="executeMatchProcessing()" disabled
+                        class="px-[26px] py-[11px] bg-theme-disabledBg text-theme-disabledText cursor-not-allowed text-[13px] font-bold rounded-full transition-all flex items-center gap-2">
+                        Find matching tasks
+                    </button>
+
+                    <!-- Loading / AI Processing Button -->
+                    <button id="loading-tasks-btn" disabled
+                        class="hidden px-[26px] py-[11px] bg-theme-charcoal text-theme-mint cursor-not-allowed text-[13px] font-bold rounded-full transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-spinner animate-spin text-theme-mint text-xs"></i> AI Processing...
+                    </button>
+
+                    <!-- Results Panel Action Buttons -->
+                    <button id="results-back-btn" onclick="goBackToUploader()"
+                        class="hidden px-[26px] py-[11px] bg-white border border-slate-300 hover:bg-slate-50 active:scale-95 text-slate-700 text-[13px] font-bold rounded-full transition-all shadow-sm">
+                        Back
+                    </button>
+                    <button id="results-complete-btn" onclick="finishAndCloseTask()"
+                        class="hidden px-[26px] py-[11px] bg-[#002024] hover:bg-[#002f34] active:scale-95 text-white text-[13px] font-bold rounded-full transition-all shadow-md shadow-slate-900/10">
+                        Complete 0 tasks (0 files)
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Re-open trigger modal action panel if minimized -->
+    <div id="minimized-trigger"
+        class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-slate-800 p-4 rounded-2xl flex items-center gap-4 shadow-2xl">
+        <span class="text-slate-300 text-xs">Uploader modal is currently minimized.</span>
+        <button onclick="restoreModal()"
+            class="px-[18px] py-[9px] bg-theme-mint hover:bg-theme-mintHover text-slate-900 text-[13px] font-bold rounded-xl transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Modal View
+        </button>
+    </div>
+
+    <!-- Dynamic system alert toast (Safe, zero-alert alternative) -->
+    <div id="system-toast"
+        class="fixed bottom-6 right-6 bg-white border border-slate-200 text-slate-800 px-5 py-4 rounded-2xl shadow-xl flex items-center gap-3.5 transform translate-y-24 opacity-0 transition-all duration-300 ease-out z-50 max-w-sm">
+        <div id="toast-icon-wrapper"
+            class="h-8 w-8 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs flex-shrink-0">
+            <i class="fa-regular fa-circle-check"></i>
+        </div>
+        <div>
+            <h5 class="font-bold text-xs text-slate-800" id="toast-head">Action Completed</h5>
+            <p class="text-[10px] text-slate-500 mt-0.5" id="toast-body">Platform workflow is updated.</p>
+        </div>
+    </div>
+
+    <script>
+        // Mock database representing files on the server ("Pick Existing")
+        const libraryAssets = [
+            { id: 'lib-1', name: 'Q2_VendorInvoice_8802.pdf', size: '2.4 MB', type: 'pdf', date: 'May 28, 2026', task: 'Approve Oracle Cloud License Bill' },
+            { id: 'lib-2', name: 'employment_contract_doe_john.pdf', size: '1.8 MB', type: 'pdf', date: 'May 14, 2026', task: 'Process HR Onboarding Document' },
+            { id: 'lib-3', name: 'hardware_inventory_manifest.xlsx', size: '12.5 MB', type: 'sheet', date: 'Apr 03, 2026', task: 'Reconcile Asset Audit' },
+            { id: 'lib-4', name: 'hq_renovation_receipt.png', size: '4.1 MB', type: 'image', date: 'May 12, 2026', task: 'Approve Real Estate Outlay' },
+            { id: 'lib-5', name: 'statement_of_work_verizon_sub.docx', size: '920 KB', type: 'doc', date: 'Jun 01, 2026', task: 'Map Telecom Contract Deliverables' },
+            { id: 'lib-6', name: 'corporate_tax_manifesto_2026.pdf', size: '8.4 MB', type: 'pdf', date: 'May 30, 2026', task: 'Review Yearly Tax Obligations' }
+        ];
+
+        let currentSelectedTab = 'upload';
+        let uploadedFileQueue = [];
+        let selectedExistingIds = new Set();
+        let currentFilterType = 'all';
+
+        window.onload = function () {
+            renderExistingFiles();
+            initDragAndDropListeners();
+        };
+
+        function initDragAndDropListeners() {
+            const dropZone = document.getElementById('drop-zone');
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('drag-hover-active');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('drag-hover-active');
+                }, false);
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files.length > 0) {
+                    processRawFileList(files);
+                }
+            }, false);
+        }
+
+        // Dynamic Smooth Sliding Tab Switcher (Re-creates original screenshot behavior)
+        function switchTab(target) {
+            currentSelectedTab = target;
+
+            const tabUpload = document.getElementById('tab-upload');
+            const tabExisting = document.getElementById('tab-existing');
+            const activeBar = document.getElementById('active-bar');
+
+            const panelUpload = document.getElementById('panel-upload');
+            const panelExisting = document.getElementById('panel-existing');
+
+            if (target === 'upload') {
+                // Tab Headers active styling
+                tabUpload.classList.add('text-slate-800');
+                tabUpload.classList.remove('text-slate-400', 'hover:text-slate-700');
+                tabExisting.classList.remove('text-slate-800');
+                tabExisting.classList.add('text-slate-400', 'hover:text-slate-700');
+
+                // Sliding line alignment (Left half minus outer margins)
+                activeBar.style.left = '32px';
+                activeBar.style.width = 'calc(50% - 64px)';
+
+                panelUpload.classList.remove('hidden');
+                panelExisting.classList.add('hidden');
+            } else {
+                // Tab Headers active styling
+                tabExisting.classList.add('text-slate-800');
+                tabExisting.classList.remove('text-slate-400', 'hover:text-slate-700');
+                tabUpload.classList.remove('text-slate-800');
+                tabUpload.classList.add('text-slate-400', 'hover:text-slate-700');
+
+                // Sliding line alignment (Right half minus outer margins)
+                activeBar.style.left = 'calc(50% + 32px)';
+                activeBar.style.width = 'calc(50% - 64px)';
+
+                panelUpload.classList.add('hidden');
+                panelExisting.classList.remove('hidden');
+            }
+        }
+
+        function triggerInput(type) {
+            if (type === 'folder') {
+                document.getElementById('file-input-folder').click();
+            } else {
+                document.getElementById('file-input-multi').click();
+            }
+        }
+
+        function handleFileDrop(e) {
+            const files = e.target.files;
+            if (files.length > 0) {
+                processRawFileList(files);
+            }
+        }
+
+        function processRawFileList(files) {
+            document.getElementById('queue-display').classList.remove('hidden');
+            adjustDropzoneHeight(true);
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+
+                // Prevent adding duplicate entries
+                if (uploadedFileQueue.some(item => item.name === file.name)) continue;
+
+                const uniqueId = 'up-' + Math.random().toString(36).substr(2, 9);
+                const fileItem = {
+                    id: uniqueId,
+                    name: file.name,
+                    size: parseByteRepresentation(file.size),
+                    progress: 0,
+                    status: 'parsing',
+                    type: resolveFileFormatGroup(file.name)
+                };
+
+                uploadedFileQueue.push(fileItem);
+                appendQueueItemToDOM(fileItem);
+                simulateParsingProcess(uniqueId);
+            }
+
+            const qtyEl = document.getElementById('queue-qty');
+            if (qtyEl) qtyEl.innerText = uploadedFileQueue.length;
+
+            updateStatusCountsAndButtons();
+        }
+
+        function adjustDropzoneHeight(hasFiles) {
+            const dropZone = document.getElementById('drop-zone');
+            if (!dropZone) return;
+            const icon = dropZone.querySelector('.h-11, .h-8');
+            const subtext = dropZone.querySelector('.text-slate-400');
+            
+            if (hasFiles) {
+                // Reduced height state: top/bottom padding reduced to py-5
+                dropZone.className = "border border-dashed border-slate-300 bg-theme-dropBg rounded-[8px] py-5 px-10 flex flex-col items-center justify-center text-center cursor-pointer hover:border-slate-400 transition-all duration-200 group relative";
+                if (icon) {
+                    icon.className = "h-8 w-8 rounded-full bg-slate-300/60 group-hover:scale-105 transition-transform flex items-center justify-center text-slate-700 mb-2";
+                }
+                if (subtext) {
+                    subtext.className = "text-[11px] text-slate-400 mb-3.5 font-normal";
+                }
+            } else {
+                // Default full height state: padding p-10
+                dropZone.className = "border border-dashed border-slate-300 bg-theme-dropBg rounded-[8px] p-10 flex flex-col items-center justify-center text-center cursor-pointer hover:border-slate-400 transition-all duration-200 group relative";
+                if (icon) {
+                    icon.className = "h-11 w-11 rounded-full bg-slate-300/60 group-hover:scale-105 transition-transform flex items-center justify-center text-slate-700 mb-4";
+                }
+                if (subtext) {
+                    subtext.className = "text-xs text-slate-400 mb-6 font-normal";
+                }
+            }
+        }
+
+        function resolveFileFormatGroup(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            if (['png', 'jpg', 'jpeg', 'svg', 'webp'].includes(ext)) return 'image';
+            if (['pdf'].includes(ext)) return 'pdf';
+            if (['xls', 'xlsx', 'csv'].includes(ext)) return 'sheet';
+            return 'doc';
+        }
+
+        function parseByteRepresentation(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function simulateParsingProcess(id) {
+            const index = uploadedFileQueue.findIndex(f => f.id === id);
+            if (index === -1) return;
+
+            const fileObj = uploadedFileQueue[index];
+            const timer = setInterval(() => {
+                if (fileObj.progress < 100) {
+                    fileObj.progress += Math.floor(Math.random() * 30) + 15;
+                    if (fileObj.progress > 100) fileObj.progress = 100;
+                    updateQueueProgressUI(fileObj);
+                } else {
+                    fileObj.status = 'ready';
+                    updateQueueProgressUI(fileObj);
+                    clearInterval(timer);
+                    updateStatusCountsAndButtons();
+                    triggerNotification('File Ready', `"${fileObj.name}" compiled.`, 'success');
+                }
+            }, 250);
+        }
+
+        function appendQueueItemToDOM(file) {
+            const container = document.getElementById('queue-items-container');
+            const itemNode = document.createElement('div');
+            itemNode.id = `queue-row-${file.id}`;
+            itemNode.className = "p-4 bg-white border border-slate-200/70 hover:border-slate-300 transition-all rounded-lg flex items-center justify-between gap-4 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150";
+
+            let formatIconClass = "fa-regular fa-file-lines";
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (ext === 'pdf') formatIconClass = "fa-regular fa-file-pdf";
+            else if (['xls', 'xlsx', 'csv'].includes(ext)) formatIconClass = "fa-regular fa-file-excel";
+            else if (['png', 'jpg', 'jpeg', 'gif', 'svg'].includes(ext)) formatIconClass = "fa-regular fa-file-image";
+
+            itemNode.innerHTML = `
+        <div class="flex items-center gap-4 flex-1 min-w-0">
+          <div class="h-10 w-10 border border-slate-200 bg-slate-50 rounded-lg flex items-center justify-center flex-shrink-0 text-slate-800">
+            <i class="${formatIconClass} text-[16px]"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between items-center mb-0.5 flex-nowrap gap-2">
+              <span class="font-semibold text-slate-800 text-[13.5px] break-all leading-snug">${file.name}</span>
+              <span id="percent-label-${file.id}" class="text-[10px] font-bold text-theme-mint">0%</span>
+            </div>
+            <div id="progress-container-${file.id}" class="w-full bg-slate-200/60 h-1 rounded-full overflow-hidden mt-1.5">
+              <div id="progress-bar-${file.id}" class="bg-theme-mint h-full w-[0%] transition-all duration-150"></div>
+            </div>
+            <div class="flex items-center gap-1.5 mt-1 text-[11px] text-slate-500">
+              <span id="status-label-${file.id}">Uploading...</span>
+              <span id="status-sep-${file.id}">•</span>
+              <span>${file.size}</span>
+            </div>
+          </div>
+        </div>
+        <button onclick="discardQueueItem('${file.id}')" class="text-slate-700 hover:text-slate-900 p-1.5 transition-colors">
+          <i class="fa-solid fa-xmark text-[14px]"></i>
+        </button>
+      `;
+
+            container.appendChild(itemNode);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function updateQueueProgressUI(file) {
+            const bar = document.getElementById(`progress-bar-${file.id}`);
+            const label = document.getElementById(`percent-label-${file.id}`);
+            const statusLabel = document.getElementById(`status-label-${file.id}`);
+            const row = document.getElementById(`queue-row-${file.id}`);
+
+            if (bar) bar.style.width = `${file.progress}%`;
+            if (label) label.innerText = `${file.progress}%`;
+
+            if (file.status === 'ready') {
+                const progressContainer = document.getElementById(`progress-container-${file.id}`);
+                if (progressContainer) progressContainer.style.display = 'none';
+                if (label) label.style.display = 'none';
+                if (statusLabel) statusLabel.style.display = 'none';
+                const sep = document.getElementById(`status-sep-${file.id}`);
+                if (sep) sep.style.display = 'none';
+            }
+        }
+
+        function discardQueueItem(id) {
+            uploadedFileQueue = uploadedFileQueue.filter(f => f.id !== id);
+            const row = document.getElementById(`queue-row-${id}`);
+            if (row) row.remove();
+
+            if (uploadedFileQueue.length === 0) {
+                document.getElementById('queue-display').classList.add('hidden');
+                adjustDropzoneHeight(false);
+            }
+            const qtyEl = document.getElementById('queue-qty');
+            if (qtyEl) qtyEl.innerText = uploadedFileQueue.length;
+            updateStatusCountsAndButtons();
+        }
+
+        function clearAllFiles() {
+            uploadedFileQueue = [];
+            document.getElementById('queue-items-container').innerHTML = '';
+            document.getElementById('queue-display').classList.add('hidden');
+            adjustDropzoneHeight(false);
+            const qtyEl = document.getElementById('queue-qty');
+            if (qtyEl) qtyEl.innerText = 0;
+            updateStatusCountsAndButtons();
+        }
+
+        function getIconClassForType(type) {
+            switch (type) {
+                case 'pdf': return 'fa-regular fa-file-pdf';
+                case 'sheet': return 'fa-regular fa-file-lines';
+                case 'image': return 'fa-regular fa-file-image';
+                default: return 'fa-regular fa-file';
+            }
+        }
+
+        function getIconColorsForType(type) {
+            switch (type) {
+                case 'pdf': return 'bg-rose-50 text-rose-600 border border-rose-100';
+                case 'sheet': return 'bg-emerald-50 text-emerald-600 border border-emerald-100';
+                case 'image': return 'bg-amber-50 text-amber-600 border border-amber-100';
+                default: return 'bg-sky-50 text-sky-600 border border-sky-100';
+            }
+        }
+
+        function renderExistingFiles() {
+            const container = document.getElementById('existing-list-container');
+            container.innerHTML = '';
+
+            let viewScope = libraryAssets;
+
+            if (currentFilterType !== 'all') {
+                viewScope = viewScope.filter(f => f.type === currentFilterType);
+            }
+
+            if (viewScope.length === 0) {
+                container.innerHTML = `
+          <div class="text-center py-10 text-slate-400 text-xs space-y-2">
+            <i class="fa-solid fa-file-circle-question text-xl text-slate-300"></i>
+            <p>No matching database records found.</p>
+          </div>
+        `;
+                return;
+            }
+
+            viewScope.forEach(file => {
+                const active = selectedExistingIds.has(file.id);
+                const card = document.createElement('div');
+                card.className = `flex items-center justify-between p-4 rounded-lg border transition-all cursor-pointer select-none group ${active ? 'bg-theme-mint/5 border-theme-mint/30' : 'bg-white border-slate-200/70 hover:border-slate-300'}`;
+                card.setAttribute('onclick', `toggleExistingRecord('${file.id}')`);
+
+                let formatIconClass = "fa-regular fa-file-lines";
+                const ext = file.name.split('.').pop().toLowerCase();
+                if (ext === 'pdf') formatIconClass = "fa-regular fa-file-pdf";
+                else if (['xls', 'xlsx', 'csv'].includes(ext)) formatIconClass = "fa-regular fa-file-excel";
+                else if (['png', 'jpg', 'jpeg', 'gif', 'svg'].includes(ext)) formatIconClass = "fa-regular fa-file-image";
+
+                card.innerHTML = `
+          <div class="flex items-center gap-4 min-w-0 flex-1">
+            <div class="flex items-center" onclick="event.stopPropagation()">
+              <input type="checkbox" id="existing-check-${file.id}" ${active ? 'checked' : ''} 
+                     class="w-4 h-4 text-theme-mint bg-slate-50 border-slate-300 rounded focus:ring-theme-mint focus:ring-2 cursor-pointer"
+                     onchange="toggleExistingRecord('${file.id}')">
+            </div>
+            <div class="h-10 w-10 border border-slate-200 bg-slate-50 rounded-lg flex items-center justify-center flex-shrink-0 text-slate-800">
+              <i class="${formatIconClass} text-[16px]"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <span class="text-[13.5px] font-semibold text-slate-800 break-all leading-snug block">${file.name}</span>
+              <div class="flex items-center gap-1.5 mt-1 text-[11px] text-slate-500">
+                <span>${file.size}</span>
+              </div>
+            </div>
+          </div>
+        `;
+
+                container.appendChild(card);
+            });
+
+            // Update the "Select All" checkbox state based on visible items
+            const selectAllCheckbox = document.getElementById('select-all-existing');
+            if (selectAllCheckbox) {
+                if (viewScope.length > 0 && viewScope.every(file => selectedExistingIds.has(file.id))) {
+                    selectAllCheckbox.checked = true;
+                } else {
+                    selectAllCheckbox.checked = false;
+                }
+            }
+        }
+
+        function toggleExistingRecord(id) {
+            if (selectedExistingIds.has(id)) {
+                selectedExistingIds.delete(id);
+            } else {
+                selectedExistingIds.add(id);
+            }
+
+            const input = document.getElementById(`existing-check-${id}`);
+            if (input) input.checked = selectedExistingIds.has(id);
+
+            renderExistingFiles();
+            updateStatusCountsAndButtons();
+        }
+
+        function toggleSelectAllExisting(checkbox) {
+            let viewScope = libraryAssets;
+
+            if (checkbox.checked) {
+                viewScope.forEach(file => selectedExistingIds.add(file.id));
+            } else {
+                viewScope.forEach(file => selectedExistingIds.delete(file.id));
+            }
+
+            renderExistingFiles();
+            updateStatusCountsAndButtons();
+        }
+
+        function filterExistingType(type) {
+            currentFilterType = type;
+            const chips = ['all', 'pdf', 'sheet', 'image'];
+
+            chips.forEach(c => {
+                const node = document.getElementById(`filter-${c}`);
+                if (c === type) {
+                    node.className = "px-3 py-1.5 bg-theme-charcoal text-white text-[10px] font-bold rounded-lg transition-all";
+                } else {
+                    node.className = "px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold rounded-lg transition-all";
+                }
+            });
+
+            renderExistingFiles();
+        }
+
+        function filterExistingList() {
+            renderExistingFiles();
+        }
+
+        function updateStatusCountsAndButtons() {
+            const uploadQty = uploadedFileQueue.filter(f => f.status === 'ready').length;
+            const existingQty = selectedExistingIds.size;
+            const netQty = uploadQty + existingQty;
+
+            // Matches screenshot font layout and tracking on count indicator
+            const countLabel = document.getElementById('status-files-count');
+            if (netQty === 1) {
+                countLabel.innerText = "1 file selected";
+                countLabel.classList.remove('text-slate-400');
+                countLabel.classList.add('text-slate-700', 'font-semibold');
+            } else if (netQty > 1) {
+                countLabel.innerText = `${netQty} files selected`;
+                countLabel.classList.remove('text-slate-400');
+                countLabel.classList.add('text-slate-700', 'font-semibold');
+            } else {
+                countLabel.innerText = "0 files selected";
+                countLabel.classList.remove('text-slate-700', 'font-semibold');
+                countLabel.classList.add('text-slate-400');
+            }
+
+            // Action Button lights up dynamically matching original screenshot configurations
+            const btn = document.getElementById('find-tasks-btn');
+            if (netQty > 0) {
+                btn.disabled = false;
+                btn.className = "px-[26px] py-[11px] bg-theme-charcoal hover:bg-[#002f34] active:scale-95 text-white cursor-pointer text-[13px] font-bold rounded-full transition-all shadow-md shadow-slate-900/10";
+            } else {
+                btn.disabled = true;
+                btn.className = "px-[26px] py-[11px] bg-theme-disabledBg text-theme-disabledText cursor-not-allowed text-[13px] font-bold rounded-full transition-all";
+                collapseMatchDrawer();
+            }
+        }
+
+        let currentMatches = [];
+
+        function executeMatchProcessing() {
+            const findBtn = document.getElementById('find-tasks-btn');
+            const loadingBtn = document.getElementById('loading-tasks-btn');
+            const tabNav = document.getElementById('tab-nav-container');
+            const panelUpload = document.getElementById('panel-upload');
+            const panelExisting = document.getElementById('panel-existing');
+            const panelLoading = document.getElementById('panel-loading');
+
+            // Hide tabs navigation and active panels
+            if (tabNav) tabNav.classList.add('hidden');
+            if (panelUpload) {
+                panelUpload.classList.add('hidden');
+                panelUpload.classList.remove('flex');
+            }
+            if (panelExisting) {
+                panelExisting.classList.add('hidden');
+                panelExisting.classList.remove('flex');
+            }
+
+            // Show Loading Panel
+            if (panelLoading) {
+                panelLoading.classList.remove('hidden');
+                panelLoading.classList.add('block');
+            }
+
+            // Show loading button in footer
+            findBtn.classList.add('hidden');
+            if (loadingBtn) loadingBtn.classList.remove('hidden');
+
+            // Set dynamic steps to keep user engaged during the 60-second processing time
+            const steps = [
+                { title: "Looking at Jeff Robbins's pending tasks...", desc: "Locating matching records in database queue..." },
+                { title: "Extracting file metadata...", desc: "Running OCR parser on upload stream headers..." },
+                { title: "Performing compliance comparisons...", desc: "Matching document context against rules..." },
+                { title: "Validating task signatures...", desc: "Determining file alignment scores..." },
+                { title: "Mapping identified open counterparts...", desc: "Almost finished. Preparing match cards..." }
+            ];
+
+            const loadingTitle = document.querySelector('#panel-loading h3');
+            const loadingDesc = document.querySelector('#panel-loading p');
+            let currentStep = 0;
+
+            const intervalId = setInterval(() => {
+                currentStep++;
+                if (currentStep < steps.length) {
+                    if (loadingTitle) loadingTitle.textContent = steps[currentStep].title;
+                    if (loadingDesc) loadingDesc.textContent = steps[currentStep].desc;
+                }
+            }, 12000); // 5 steps * 12s = 60s
+
+            // Simulate AI matching process for 60 seconds (1 minute)
+            setTimeout(() => {
+                clearInterval(intervalId);
+                // Reset loading panel texts for next time
+                if (loadingTitle) loadingTitle.textContent = "Looking at Jeff Robbins's pending tasks...";
+                if (loadingDesc) loadingDesc.textContent = "This usually takes about a minute. We're reading each file and matching it to open requirements.";
+
+                // Hide Loading Panel
+                if (panelLoading) {
+                    panelLoading.classList.add('hidden');
+                    panelLoading.classList.remove('block');
+                }
+
+                // Determine selected files count
+                let userFiles = [];
+                selectedExistingIds.forEach(id => {
+                    const item = libraryAssets.find(f => f.id === id);
+                    if (item) userFiles.push(item.name);
+                });
+                uploadedFileQueue.forEach(item => {
+                    if (item.status === 'ready') userFiles.push(item.name);
+                });
+
+                const mainTitle = document.getElementById('modal-main-title');
+                const mainSubtitle = document.getElementById('modal-main-subtitle');
+                const panelNoMatches = document.getElementById('panel-no-matches');
+                const panelResults = document.getElementById('panel-results');
+                const footerBar = document.getElementById('modal-footer-bar');
+
+                if (userFiles.length <= 1) {
+                    // Show "No pending tasks look like a match" popup inside modal
+                    if (panelResults) {
+                        panelResults.classList.add('hidden');
+                        panelResults.classList.remove('flex');
+                    }
+                    if (panelNoMatches) {
+                        panelNoMatches.classList.remove('hidden');
+                        panelNoMatches.classList.add('flex');
+                    }
+                    
+                    if (mainTitle) mainTitle.innerText = "Auto Complete Task";
+                    if (mainSubtitle) {
+                        mainSubtitle.innerText = "";
+                        mainSubtitle.classList.add('hidden');
+                    }
+
+                    // Hide footer bar since centered buttons handle actions
+                    if (footerBar) footerBar.classList.add('hidden');
+
+                    triggerNotification('No Matches Found', 'AI did not locate strong alignment candidates.', 'error');
+                } else {
+                    // Show regular matched results table list
+                    if (panelNoMatches) {
+                        panelNoMatches.classList.add('hidden');
+                        panelNoMatches.classList.remove('flex');
+                    }
+                    if (panelResults) {
+                        panelResults.classList.remove('hidden');
+                        panelResults.classList.add('flex');
+                    }
+
+                    if (mainTitle) mainTitle.innerText = "Auto Complete Task";
+                    if (mainSubtitle) {
+                        mainSubtitle.innerText = "Select the tasks to complete and the files that should attach to each. High-confidence tasks are pre-selected.";
+                        mainSubtitle.classList.remove('hidden');
+                    }
+
+                    // Show footer bar and setup button visibilities
+                    if (footerBar) footerBar.classList.remove('hidden');
+                    
+                    if (loadingBtn) loadingBtn.classList.add('hidden');
+                    document.getElementById('cancel-btn').classList.add('hidden');
+                    document.getElementById('find-tasks-btn').classList.add('hidden');
+                    document.getElementById('status-files-count').classList.add('hidden');
+                    
+                    document.getElementById('results-back-btn').classList.remove('hidden');
+                    document.getElementById('results-complete-btn').classList.remove('hidden');
+
+                    currentMatches = [];
+                    userFiles.forEach((fileName, idx) => {
+                        let taskName = "Fulfill Workflow Artifact Requirements";
+                        let explanation = `The uploaded document '${fileName}' was scanned and mapped based on keyword proximity.`;
+                        let confidence = 88;
+                        
+                        const lower = fileName.toLowerCase();
+                        if (lower.includes('invoice') || lower.includes('bill') || lower.includes('receipt') || lower.includes('pricing') || lower.includes('guardian')) {
+                            taskName = "Pricing Sheet";
+                            explanation = `The filename clearly indicates pricing or vendor billing indicators, which directly matches the 'Pricing Sheet' requirement name.`;
+                            confidence = 90;
+                        } else if (lower.includes('firearm') || lower.includes('gun')) {
+                            taskName = "Upload Firearm";
+                            explanation = "The document contains OCR signatures matching firearm registration metadata.";
+                            confidence = 95;
+                        } else if (lower.includes('contract') || lower.includes('employment')) {
+                            taskName = "E Sign 2";
+                            explanation = "Unsigned contract matched with onboarding signature placeholders.";
+                            confidence = 85;
+                        } else if (lower.includes('license') || lower.includes('officer') || lower.includes('manifest')) {
+                            taskName = "TX Level 2 License";
+                            explanation = "Extracted State of Texas certification emblem and officer credentials.";
+                            confidence = 98;
+                        }
+                        
+                        currentMatches.push({
+                            id: idx,
+                            taskName: taskName,
+                            fileName: fileName,
+                            explanation: explanation,
+                            confidence: confidence,
+                            checked: true
+                        });
+                    });
+
+                    renderMatchResults();
+                    triggerNotification('Matches Calculated', `Mapped ${currentMatches.length} records to pending workflows.`, 'success');
+                }
+            }, 60000);
+        }
+
+        function renderMatchResults() {
+            const container = document.getElementById('results-table-body');
+            container.innerHTML = '';
+            
+            if (currentMatches.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-slate-400 text-xs space-y-2">
+                        <i class="fa-solid fa-triangle-exclamation text-xl text-slate-300"></i>
+                        <p>No matches could be determined for the selected files.</p>
+                    </div>
+                `;
+                updateResultsFooter();
+                return;
+            }
+            
+            // Get all files available to choose from in dropdown
+            let availableFiles = [];
+            selectedExistingIds.forEach(id => {
+                const item = libraryAssets.find(f => f.id === id);
+                if (item) availableFiles.push(item.name);
+            });
+            uploadedFileQueue.forEach(item => {
+                if (item.status === 'ready') availableFiles.push(item.name);
+            });            // Count occurrences of each file name among checked matches to flag duplicates
+            const fileCounts = {};
+            currentMatches.forEach(m => {
+                if (m.checked) {
+                    fileCounts[m.fileName] = (fileCounts[m.fileName] || 0) + 1;
+                }
+            });
+
+            currentMatches.forEach((match, idx) => {
+                const row = document.createElement('div');
+                row.className = `grid grid-cols-12 px-6 py-4 border-b border-slate-100 last:border-b-0 items-start gap-4 hover:bg-slate-50/40 transition-colors ${match.checked ? '' : 'opacity-50'}`;
+                
+                const ext = match.fileName.split('.').pop().toLowerCase();
+                let iconClass = "fa-regular fa-file";
+                let iconColor = "text-slate-400";
+                if (ext === 'pdf') { iconClass = "fa-regular fa-file-pdf"; iconColor = "text-rose-500"; }
+                else if (['xls', 'xlsx', 'csv'].includes(ext)) { iconClass = "fa-regular fa-file-excel"; iconColor = "text-emerald-500"; }
+                else if (['png', 'jpg', 'jpeg', 'gif', 'svg'].includes(ext)) { iconClass = "fa-regular fa-file-image"; iconColor = "text-amber-500"; }
+
+                const isMultiMatch = match.checked && fileCounts[match.fileName] > 1;
+                let warningHtml = '';
+                if (isMultiMatch) {
+                    const otherTasks = currentMatches
+                        .filter((m, i) => i !== idx && m.checked && m.fileName === match.fileName)
+                        .map(m => m.taskName);
+                    
+                    warningHtml = `
+                        <div class="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] bg-amber-50 text-amber-800 border border-amber-200/50 px-2 py-1 rounded-md">
+                            <span class="font-semibold flex items-center gap-1">
+                                <i class="fa-solid fa-triangle-exclamation text-amber-600"></i> 
+                                File also used in: ${otherTasks.join(', ')}
+                            </span>
+                            <div class="flex items-center gap-1.5 ml-auto">
+                                <button onclick="resolveKeepOnly(${idx})" class="underline font-bold hover:text-amber-950 transition-colors">Keep only here</button>
+                                <span>•</span>
+                                <button onclick="resolveDeselect(${idx})" class="underline font-bold hover:text-amber-950 transition-colors">Deselect this</button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                row.innerHTML = `
+                    <!-- TASK COLUMN -->
+                    <div class="col-span-5 flex items-start gap-3">
+                        <input type="checkbox" ${match.checked ? 'checked' : ''} onchange="toggleMatchChecked(${idx}, this.checked)"
+                            class="w-4 h-4 text-theme-mint bg-slate-50 border-slate-300 rounded focus:ring-theme-mint focus:ring-2 cursor-pointer mt-0.5">
+                        <div class="min-w-0">
+                            <h4 class="text-xs font-bold text-slate-800">${match.taskName}</h4>
+                            <p class="text-[11px] text-slate-400 mt-1 font-medium">Requires at least 1 file · ${match.checked ? '1 selected' : '0 selected'}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- MATCHED FILE COLUMN -->
+                    <div class="col-span-7">
+                        <div class="flex items-start justify-between gap-2 min-w-0">
+                            <div class="flex items-center gap-1.5 min-w-0 text-slate-800">
+                                <i class="${iconClass} ${iconColor} text-xs flex-shrink-0"></i>
+                                <span class="font-bold text-slate-700 truncate block text-[11.5px]">${match.fileName}</span>
+                                
+                                <!-- Change Button & Popover -->
+                                <div class="relative inline-block flex-shrink-0">
+                                    <button onclick="toggleChangeDropdown(event, ${idx})" class="text-theme-mint hover:text-slate-900 font-bold text-[10px] ml-1.5 flex items-center gap-0.5 transition-colors">
+                                        Change
+                                    </button>
+                                    <div id="change-dropdown-${idx}" class="hidden absolute left-0 mt-1 w-64 bg-white border border-slate-200 rounded-xl shadow-xl z-50 py-1 text-slate-700">
+                                        <div class="px-3 py-1.5 text-[9px] font-bold text-slate-400 border-b border-slate-100 uppercase tracking-wider">Select file to attach</div>
+                                        <div class="max-h-40 overflow-y-auto">
+                                            ${availableFiles.map(f => `
+                                                <button onclick="changeMatchedFile(${idx}, '${f}')" class="w-full text-left px-3 py-2 text-[11px] hover:bg-slate-50 font-medium truncate block border-b border-slate-50 last:border-0 ${f === match.fileName ? 'bg-theme-mint/5 text-slate-900 font-bold' : ''}">
+                                                    ${f}
+                                                </button>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Confidence badge -->
+                            <span class="text-[10px] bg-emerald-50 text-emerald-600 border border-emerald-100/50 px-2.5 py-0.5 rounded-full font-bold flex-shrink-0">
+                                ${match.confidence}%
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-400/80 mt-1 leading-normal">${match.explanation}</p>
+                        ${warningHtml}
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+            
+            updateResultsFooter();
+        }
+
+        function toggleChangeDropdown(event, idx) {
+            event.stopPropagation();
+            currentMatches.forEach((m, i) => {
+                if (i !== idx) {
+                    const d = document.getElementById(`change-dropdown-${i}`);
+                    if (d) d.classList.add('hidden');
+                }
+            });
+            const d = document.getElementById(`change-dropdown-${idx}`);
+            if (d) d.classList.toggle('hidden');
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', () => {
+            currentMatches.forEach((m, i) => {
+                const d = document.getElementById(`change-dropdown-${i}`);
+                if (d) d.classList.add('hidden');
+            });
+        });
+
+        function changeMatchedFile(idx, fileName) {
+            const match = currentMatches[idx];
+            if (match) {
+                match.fileName = fileName;
+                // Recheck metadata to keep AI explanations dynamic
+                const lower = fileName.toLowerCase();
+                if (lower.includes('invoice') || lower.includes('bill') || lower.includes('receipt') || lower.includes('pricing') || lower.includes('guardian')) {
+                    match.explanation = `The filename clearly indicates pricing or vendor billing indicators, which directly matches the '${match.taskName}' requirement name.`;
+                    match.confidence = 92;
+                } else {
+                    match.explanation = `User-associated file '${fileName}' successfully linked to '${match.taskName}' requirement.`;
+                    match.confidence = 100; // Manual overrides are absolute
+                }
+                renderMatchResults();
+            }
+        }
+
+        function toggleMatchChecked(idx, checked) {
+            const match = currentMatches[idx];
+            if (match) {
+                match.checked = checked;
+                renderMatchResults();
+            }
+        }
+
+        function updateResultsFooter() {
+            const btn = document.getElementById('results-complete-btn');
+            const checkedMatches = currentMatches.filter(m => m.checked);
+            const taskCount = checkedMatches.length;
+            
+            const uniqueFiles = new Set(checkedMatches.map(m => m.fileName));
+            const fileCount = uniqueFiles.size;
+            
+            const taskText = taskCount === 1 ? "1 task" : `${taskCount} tasks`;
+            const fileText = fileCount === 1 ? "1 file" : `${fileCount} files`;
+            
+            btn.innerText = `Complete ${taskText} (${fileText})`;
+            
+            if (taskCount > 0) {
+                btn.disabled = false;
+                btn.className = "px-[26px] py-[11px] bg-[#002024] hover:bg-[#002f34] active:scale-95 text-white text-[13px] font-bold rounded-full transition-all shadow-md shadow-slate-900/10 cursor-pointer";
+            } else {
+                btn.disabled = true;
+                btn.className = "px-[26px] py-[11px] bg-theme-disabledBg text-theme-disabledText cursor-not-allowed text-[13px] font-bold rounded-full transition-all";
+            }
+        }
+
+        function goBackToUploader() {
+            const panelResults = document.getElementById('panel-results');
+            if (panelResults) {
+                panelResults.classList.add('hidden');
+                panelResults.classList.remove('flex');
+            }
+
+            const panelNoMatches = document.getElementById('panel-no-matches');
+            if (panelNoMatches) {
+                panelNoMatches.classList.add('hidden');
+                panelNoMatches.classList.remove('flex');
+            }
+
+            const footerBar = document.getElementById('modal-footer-bar');
+            if (footerBar) {
+                footerBar.classList.remove('hidden');
+            }
+
+            const tabNav = document.getElementById('tab-nav-container');
+            if (tabNav) tabNav.classList.remove('hidden');
+
+            const mainTitle = document.getElementById('modal-main-title');
+            const mainSubtitle = document.getElementById('modal-main-subtitle');
+            if (mainTitle) mainTitle.innerText = "Auto Complete Task";
+            if (mainSubtitle) {
+                mainSubtitle.innerText = "";
+                mainSubtitle.classList.add('hidden');
+            }
+
+            const panelUpload = document.getElementById('panel-upload');
+            const panelExisting = document.getElementById('panel-existing');
+            if (currentSelectedTab === 'upload') {
+                if (panelUpload) {
+                    panelUpload.classList.remove('hidden');
+                    panelUpload.classList.add('flex');
+                }
+            } else {
+                if (panelExisting) {
+                    panelExisting.classList.remove('hidden');
+                    panelExisting.classList.add('flex');
+                }
+            }
+
+            document.getElementById('results-back-btn').classList.add('hidden');
+            document.getElementById('results-complete-btn').classList.add('hidden');
+            
+            document.getElementById('cancel-btn').classList.remove('hidden');
+            document.getElementById('find-tasks-btn').classList.remove('hidden');
+            document.getElementById('status-files-count').classList.remove('hidden');
+            
+            updateStatusCountsAndButtons();
+        }
+
+        function collapseMatchDrawer() {
+            // Deprecated drawer collapse trigger
+        }
+
+        function finishAndCloseTask() {
+            triggerNotification('Completing Workloads', 'Submitting final state locks to system node...', 'success');
+            setTimeout(() => {
+                goBackToUploader();
+                clearAllFiles();
+                selectedExistingIds.clear();
+                renderExistingFiles();
+                updateStatusCountsAndButtons();
+                minimizeModal();
+                triggerNotification('Tasks Approved', 'Auto Complete sequence finalized.', 'success');
+            }, 1500);
+        }
+
+        // Modal minimizes nicely
+        function minimizeModal() {
+            const modal = document.getElementById('modal-container');
+            modal.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+            document.getElementById('minimized-trigger').classList.remove('hidden');
+        }
+
+        function restoreModal() {
+            const modal = document.getElementById('modal-container');
+            modal.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+            document.getElementById('minimized-trigger').classList.add('hidden');
+        }
+
+        // Custom non-intrusive notification element
+        function triggerNotification(head, msg, style = 'success') {
+            const toast = document.getElementById('system-toast');
+            const headNode = document.getElementById('toast-head');
+            const bodyNode = document.getElementById('toast-body');
+            const iconWrapper = document.getElementById('toast-icon-wrapper');
+
+            headNode.innerText = head;
+            bodyNode.innerText = msg;
+
+            if (style === 'success') {
+                iconWrapper.className = "h-8 w-8 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs flex-shrink-0";
+                iconWrapper.innerHTML = `<i class="fa-regular fa-circle-check"></i>`;
+            } else {
+                iconWrapper.className = "h-8 w-8 rounded-full bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center text-xs flex-shrink-0";
+                iconWrapper.innerHTML = `<i class="fa-regular fa-circle-xmark"></i>`;
+            }
+
+            toast.className = "fixed bottom-6 right-6 bg-white border border-slate-200 text-slate-800 px-5 py-4 rounded-2xl shadow-xl flex items-center gap-3.5 transform translate-y-0 opacity-100 transition-all duration-300 ease-out z-50 max-w-sm";
+
+            setTimeout(() => {
+                toast.className = "fixed bottom-6 right-6 bg-white border border-slate-200 text-slate-800 px-5 py-4 rounded-2xl shadow-xl flex items-center gap-3.5 transform translate-y-24 opacity-0 transition-all duration-300 ease-out z-50 max-w-sm";
+            }, 3000);
+        }
+
+        function resolveKeepOnly(idx) {
+            const targetMatch = currentMatches[idx];
+            if (targetMatch) {
+                currentMatches.forEach((m, i) => {
+                    if (i !== idx && m.fileName === targetMatch.fileName) {
+                        m.checked = false;
+                    }
+                });
+                renderMatchResults();
+                triggerNotification('Conflict Resolved', `File kept for '${targetMatch.taskName}' and deselected from others.`, 'success');
+            }
+        }
+
+        function resolveDeselect(idx) {
+            const targetMatch = currentMatches[idx];
+            if (targetMatch) {
+                targetMatch.checked = false;
+                renderMatchResults();
+                triggerNotification('Conflict Resolved', `Deselected '${targetMatch.taskName}'.`, 'success');
+            }
+        }
+
+        // Keyboard Shortcuts for Results Action & Modal Navigation
+        document.addEventListener('keydown', function(event) {
+            const modal = document.getElementById('modal-container');
+            if (modal && !modal.classList.contains('opacity-0')) {
+                const resultsPanel = document.getElementById('panel-results');
+                const noMatchesPanel = document.getElementById('panel-no-matches');
+                
+                if (event.key === 'Escape') {
+                    if (resultsPanel && !resultsPanel.classList.contains('hidden')) {
+                        goBackToUploader();
+                        event.preventDefault();
+                    } else if (noMatchesPanel && !noMatchesPanel.classList.contains('hidden')) {
+                        goBackToUploader();
+                        event.preventDefault();
+                    } else {
+                        minimizeModal();
+                        event.preventDefault();
+                    }
+                } else if (event.key === 'Enter') {
+                    // Check if dropdown popup is open, if so let it handle selection
+                    let isDropdownOpen = false;
+                    currentMatches.forEach((m, i) => {
+                        const d = document.getElementById(`change-dropdown-${i}`);
+                        if (d && !d.classList.contains('hidden')) {
+                            isDropdownOpen = true;
+                        }
+                    });
+                    if (isDropdownOpen) return;
+
+                    if (resultsPanel && !resultsPanel.classList.contains('hidden')) {
+                        const completeBtn = document.getElementById('results-complete-btn');
+                        if (completeBtn && !completeBtn.disabled && !completeBtn.classList.contains('hidden')) {
+                            finishAndCloseTask();
+                            event.preventDefault();
+                        }
+                    } else if (noMatchesPanel && !noMatchesPanel.classList.contains('hidden')) {
+                        goBackToUploader();
+                        event.preventDefault();
+                    } else {
+                        const findBtn = document.getElementById('find-tasks-btn');
+                        if (findBtn && !findBtn.disabled && !findBtn.classList.contains('hidden')) {
+                            executeMatchProcessing();
+                            event.preventDefault();
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>
